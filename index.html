@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>Vérification d'un document émis par FIDAL Notaires</title>
+<!-- PISTIS — page publique de vérification (premier envoi, 04/12/2026 ; cadrage de JFD du 04/11/2026) :
+     sans connexion ; affichage minimal (numéro, date de génération, voyant) ; dépôt du PDF dont l'empreinte est
+     calculée dans le navigateur (le fichier ne quitte pas le poste) ; charte FIDAL Notaires, bleu nuit ;
+     aucun nom de prestataire visible. -->
+<style>
+  :root{--nuit:#0F2238;--nuit-2:#1B3555;--fond:#F4F6F9;--papier:#fff;--trait:#D8DEE6;--texte:#16202C;--gris:#5B6776;
+    --vert:#1F7A4D;--orange:#B8650F;--rouge:#B3261E;color-scheme:light}
+  @media (prefers-color-scheme:dark){:root{--fond:#0B1420;--papier:#132235;--trait:#2A3C52;--texte:#E8EEF5;--gris:#A3B2C4;color-scheme:dark}}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--fond);color:var(--texte);font:16px/1.55 "Segoe UI",system-ui,-apple-system,Roboto,sans-serif}
+  header{background:linear-gradient(120deg,#0A1828,var(--nuit) 60%,var(--nuit-2));color:#fff;padding:26px max(5vw,18px)}
+  .marque{display:flex;align-items:baseline;gap:8px;font:400 24px/1 Georgia,"Times New Roman",serif;letter-spacing:1px}
+  .marque .ob{color:#D4AF6A;font-size:30px}.marque .no{font:500 11px/1 "Segoe UI",sans-serif;letter-spacing:2.6px}
+  header h1{margin:14px 0 0;font:400 clamp(20px,3.2vw,28px)/1.2 Georgia,serif}
+  main{max-width:720px;margin:0 auto;padding:28px max(5vw,18px) 60px}
+  section{background:var(--papier);border:1px solid var(--trait);border-radius:12px;padding:20px 22px;margin-bottom:18px}
+  h2{margin:0 0 10px;font:600 18px Georgia,serif;color:var(--texte)}
+  label{display:block;font-weight:600;margin-bottom:6px}
+  .ligne{display:flex;gap:10px;flex-wrap:wrap}
+  input[type=text]{flex:1 1 320px;padding:11px 12px;border:1px solid var(--trait);border-radius:10px;background:transparent;color:inherit;font:15px ui-monospace,Consolas,monospace}
+  button{padding:11px 18px;border-radius:10px;border:0;background:var(--nuit);color:#fff;font:600 15px "Segoe UI",sans-serif;cursor:pointer}
+  @media (prefers-color-scheme:dark){button{background:#2C5282}}
+  button:focus-visible,input:focus-visible,.depot:focus-visible{outline:3px solid #6FA3D8;outline-offset:2px}
+  .aide{color:var(--gris);font-size:14px;margin:8px 0 0}
+  .depot{border:2px dashed var(--trait);border-radius:12px;padding:22px;text-align:center;cursor:pointer;color:var(--gris)}
+  .depot.survol{border-color:var(--nuit);background:rgba(15,34,56,.05)}
+  .resultat{display:none;align-items:flex-start;gap:16px;border-radius:12px;padding:18px 20px;margin-top:16px;border:1px solid var(--trait);background:var(--papier)}
+  .resultat.vu{display:flex}
+  .rond{flex:none;width:44px;height:44px;border-radius:50%;margin-top:2px}
+  .resultat.vert{border-left:8px solid var(--vert)}.resultat.vert .rond{background:var(--vert)}
+  .resultat.orange{border-left:8px solid var(--orange)}.resultat.orange .rond{background:var(--orange)}
+  .resultat.rouge,.resultat.inconnu{border-left:8px solid var(--rouge)}.resultat.rouge .rond,.resultat.inconnu .rond{background:var(--rouge)}
+  .resultat b{display:block;font-size:17px;margin-bottom:4px}
+  .num{font:13px ui-monospace,Consolas,monospace;word-break:break-all;color:var(--gris)}
+  footer{text-align:center;color:var(--gris);font-size:13px;padding:0 18px 30px}
+</style>
+</head>
+<body>
+<header>
+  <div class="marque" aria-label="FIDAL Notaires"><span>FIDAL</span><span class="ob">/</span><span class="no">NOTAIRES</span></div>
+  <h1>Vérification d'un document émis par FIDAL Notaires</h1>
+</header>
+<main>
+  <section>
+    <h2>Numéro du document</h2>
+    <label for="n">Numéro figurant sous le code QR</label>
+    <div class="ligne">
+      <input type="text" id="n" autocomplete="off" spellcheck="false" inputmode="latin" maxlength="80" placeholder="64 caractères">
+      <button type="button" id="b-verifier">Vérifier</button>
+    </div>
+    <p class="aide">Le code QR du document ouvre directement cette page avec son numéro. Pour un document papier, comparez à l'œil le numéro et la date affichés ici avec ceux du document.</p>
+    <div class="resultat" id="r1" role="status" aria-live="polite"><span class="rond" aria-hidden="true"></span><div><b></b><span class="txt"></span><div class="num"></div></div></div>
+  </section>
+  <section>
+    <h2>Vérifier un fichier PDF</h2>
+    <div class="depot" id="depot" tabindex="0" role="button" aria-label="Choisir ou déposer le fichier PDF à vérifier">
+      Déposez ici le fichier PDF reçu, ou cliquez pour le choisir.
+      <input type="file" id="f" accept="application/pdf,.pdf" hidden>
+    </div>
+    <p class="aide">Le fichier n'est pas envoyé : son empreinte est calculée sur votre poste et seule cette empreinte est comparée au registre. Le moindre changement dans le fichier le fait apparaître comme altéré.</p>
+    <div class="resultat" id="r2" role="status" aria-live="polite"><span class="rond" aria-hidden="true"></span><div><b></b><span class="txt"></span><div class="num"></div></div></div>
+  </section>
+</main>
+<footer>FIDAL Notaires — 3 place de la Madeleine, 75008 Paris</footer>
+<script>
+(function(){
+  const $ = (id) => document.getElementById(id);
+  const dateFr = (iso) => { try{ return new Date(iso).toLocaleString("fr-FR", {dateStyle: "long", timeStyle: "short"}); }catch(e){ return iso; } };
+  const TEXTES = {
+    vert: ["Document authentique", "Ce document est enregistré au registre de FIDAL Notaires et n'a pas été modifié."],
+    orange: ["Document authentique, mais plus à jour", "Ce document est authentique, mais les informations du site ont été modifiées depuis sa date ; demandez une fiche à jour."],
+    rouge: ["Document altéré ou inconnu", "Ce fichier ne correspond à aucun document enregistré par FIDAL Notaires, ou il a été modifié après son émission."],
+    inconnu: ["Numéro inconnu", "Aucun document n'est enregistré sous ce numéro. Vérifiez la saisie."]
+  };
+  function afficher(zone, d){
+    const z = $(zone), e = d.etat in TEXTES ? d.etat : "inconnu";
+    z.className = "resultat vu " + e;
+    z.querySelector("b").textContent = TEXTES[e][0];
+    z.querySelector(".txt").textContent = TEXTES[e][1] + (d.genere_le ? " Date de génération : " + dateFr(d.genere_le) + "." : "");
+    z.querySelector(".num").textContent = d.numero ? "N° " + d.numero : "";
+  }
+  function erreur(zone, t){ const z = $(zone); z.className = "resultat vu inconnu"; z.querySelector("b").textContent = "Vérification impossible"; z.querySelector(".txt").textContent = t; z.querySelector(".num").textContent = ""; }
+  const propre = (v) => String(v || "").toLowerCase().replace(/[^0-9a-f]/g, "");
+
+  async function verifier(){
+    const n = propre($("n").value);
+    if(n.length !== 64){ erreur("r1", "Le numéro doit comporter 64 caractères (chiffres et lettres de a à f)."); return; }
+    try{
+      const r = await fetch("/api/pistis?n=" + n, {cache: "no-store"}); const d = await r.json();
+      if(!r.ok) return erreur("r1", d.erreur || "Service indisponible.");
+      afficher("r1", d);
+    }catch(e){ erreur("r1", "Service indisponible pour l'instant."); }
+  }
+  async function fichier(f){
+    if(!f) return;
+    if(!/\.pdf$/i.test(f.name) && f.type !== "application/pdf"){ erreur("r2", "Choisissez un fichier PDF."); return; }
+    try{
+      const h = await crypto.subtle.digest("SHA-256", await f.arrayBuffer());
+      const empreinte = [...new Uint8Array(h)].map((x) => x.toString(16).padStart(2, "0")).join("");
+      const n = propre($("n").value);
+      const r = await fetch("/api/pistis", {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify({action: "comparer", empreinte, n: n.length === 64 ? n : ""})});
+      const d = await r.json();
+      if(!r.ok) return erreur("r2", d.erreur || "Service indisponible.");
+      afficher("r2", d);
+    }catch(e){ erreur("r2", "Lecture du fichier impossible."); }
+  }
+  $("b-verifier").addEventListener("click", verifier);
+  $("n").addEventListener("keydown", (e) => { if(e.key === "Enter") verifier(); });
+  const dz = $("depot");
+  dz.addEventListener("click", () => $("f").click());
+  dz.addEventListener("keydown", (e) => { if(e.key === "Enter" || e.key === " "){ e.preventDefault(); $("f").click(); } });
+  $("f").addEventListener("change", (e) => { fichier(e.target.files[0]); e.target.value = ""; });
+  dz.addEventListener("dragover", (e) => { e.preventDefault(); dz.classList.add("survol"); });
+  dz.addEventListener("dragleave", () => dz.classList.remove("survol"));
+  dz.addEventListener("drop", (e) => { e.preventDefault(); dz.classList.remove("survol"); fichier(e.dataTransfer.files[0]); });
+  /* le code QR ouvre la page avec ?n=NUMERO (ou #n=NUMERO) : vérification immédiate */
+  const q = new URLSearchParams(location.search).get("n") || new URLSearchParams(location.hash.slice(1)).get("n");
+  if(q){ $("n").value = propre(q); verifier(); }
+})();
+</script>
+</body>
+</html>
