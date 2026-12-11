@@ -75,7 +75,7 @@
   const dateFr = (iso) => { try{ return new Date(iso).toLocaleString("fr-FR", {dateStyle: "long", timeStyle: "short"}); }catch(e){ return iso; } };
   const TEXTES = {
     vert: ["Document authentique", "Ce document est enregistré au registre de FIDAL Notaires et n'a pas été modifié."],
-    orange: ["Document authentique, mais plus à jour", "Ce document est authentique, mais les informations du site ont été modifiées depuis sa date ; demandez une fiche à jour."],
+    orange: ["Document authentique, mais plus à jour", "Ce document est authentique, mais une version plus récente existe, ou les informations ont été modifiées depuis sa date ; demandez un document à jour."],   /* 11/12/2026 : formulation commune à tous les outils émetteurs */
     rouge: ["Document altéré ou inconnu", "Ce fichier ne correspond à aucun document enregistré par FIDAL Notaires, ou il a été modifié après son émission."],
     inconnu: ["Numéro inconnu", "Aucun document n'est enregistré sous ce numéro. Vérifiez la saisie."]
   };
